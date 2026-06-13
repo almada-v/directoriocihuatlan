@@ -1,0 +1,126 @@
+---
+/**
+ * =========================================================================
+ * REGLA DE ORO PARA LAS IMÁGENES PUBLICITARIAS EN CANVA O IA:
+ * - Medida exacta: 1200 x 400 píxeles (Proporción horizontal 3:1).
+ * - Zona segura: Todo el texto importante debe ir concentrado al centro.
+ * =========================================================================
+ */
+
+const todosLosAnunciosBase = [
+  {
+    id: 1,
+    // --- ESCENARIO A: ANUNCIO MENSUAL ESTÁNDAR ($99/mes) ---
+    // Mensaje automático: Notifica directamente que vieron el anuncio del carrusel mensual.
+    imagen: "/anuncio_mes.webp", 
+    mensajeTexto: "¡Hola! Vi la promocion del mes que tienen anunciado en el directorio de Cihuatlán.",
+    telefono: "523151195149" // <-- CADA ANUNCIO TIENE SU NÚMERO DIRECTO AQUÍ
+  },
+  {
+    id: 2,
+    // --- ESCENARIO B: EVENTO FLASH / FECHA ESPECÍFICA ($100-$150 por evento) ---
+    // Mensaje automático: Abre el chat solicitando informes de la fecha o evento especial.
+    imagen: "/anuncio_evento.webp", 
+    mensajeTexto: "¡Hola! Quiero pedir informes sobre el evento especial que tienen anunciado en el directorio de Cihuatlán.",
+    telefono: "523151195149"
+  },
+  {
+    id: 3,
+    // --- ESCENARIO C: PROMOCIÓN DE DÍA FIJO ($150/mes) ---
+    // Mensaje automático: Avisa que quieren ordenar o cotizar la promoción del día clave.
+    imagen: "/anuncio_dia.webp",
+    mensajeTexto: "¡Hola! Vi tu anuncio de la promoción del día en el directorio y me gustaría aprovechar la oferta.",
+    telefono: "523151195149"
+  }
+];
+
+// Procesamos el arreglo inyectando el teléfono de cada uno y codificando el mensaje en un solo renglón
+const todosLosAnuncios = todosLosAnunciosBase.map(ad => ({
+  id: ad.id,
+  imagen: ad.imagen,
+  link: `https://wa.me/${ad.telefono}?text=${encodeURIComponent(ad.mensajeTexto)}`
+}));
+
+// Lógica de equidad: Mezclamos el orden al azar cada vez que se recarga la pestaña
+const anuncios = [...todosLosAnuncios].sort(() => Math.random() - 0.5);
+---
+
+<!-- CONTENEDOR MADRE -->
+<div id="carrusel-publicitario-principal" class="col-span-1 sm:col-span-2 lg:col-span-3 my-4 rounded-2xl overflow-hidden border border-slate-100 bg-slate-950 relative shadow-sm transition-all duration-300 hover:shadow-md group cursor-pointer">
+  
+  <!-- ETIQUETA NEUTRA CON ARIA-LABEL PARA ACCESIBILIDAD (Limpia las alertas de Missing Content) -->
+  <span aria-label="Espacio publicitario patrocinado" class="absolute top-3 left-3 text-[9px] font-bold tracking-widest uppercase px-2 py-0.5 rounded-md bg-slate-900/70 text-white backdrop-blur-sm z-20 select-none pointer-events-none border border-white/10">
+    Anuncio Patrocinado
+  </span>
+
+  <!-- CONTENEDOR EN PROPORCION 1200x400 -->
+  <div class="relative w-full aspect-[21/9] sm:aspect-[32/9] md:aspect-[40/9] overflow-hidden">
+    {anuncios.map((ad, index) => (
+      /* 🛠️ MEJORA: Cambiamos la etiqueta 'a' por un 'div' interactivo controlado por JS */
+      <div 
+        data-href={ad.link}
+        class={`slide-completo absolute inset-0 w-full h-full transition-all duration-700 ease-in-out transform ${
+          index === 0 ? 'opacity-100 translate-x-0 slide-activo' : 'opacity-0 translate-x-full'
+        }`}
+      >
+        <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/10 transition-colors duration-300 z-10"></div>
+        <img 
+          src={ad.imagen} 
+          alt="Publicidad local patrocinada en el municipio de Cihuatlán" 
+          class="w-full h-full object-contain md:object-cover"
+          loading="lazy"
+        />
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  // Capturamos todos los elementos del carrusel publicitario
+  const contenedorCarrusel = document.getElementById('carrusel-publicitario-principal');
+  const slides = document.querySelectorAll('.slide-completo');
+  let currentSlide = 0;
+
+  // 🛠️ SOLUCIÓN INDESTRUCTIBLE DE ENLACES: Sincronización de clics en tiempo real
+  contenedorCarrusel?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    // Buscamos el slide que está actualmente activo y visible ante los ojos del usuario
+    const slideActivo = document.querySelector('.slide-completo.slide-activo') as HTMLElement;
+    
+    if (slideActivo) {
+      // Extraemos el enlace de WhatsApp correspondiente a esa oferta específica
+      const urlDestino = slideActivo.getAttribute('data-href');
+      if (urlDestino) {
+        window.open(urlDestino, '_blank', 'noopener,noreferrer');
+      }
+    }
+  });
+
+  // Lógica de rotación automática y control de clases de movimiento
+  if (slides.length > 1) {
+    setInterval(() => {
+      // 1. Ocultar el slide actual hacia la izquierda y remover la marca de activo
+      slides[currentSlide].classList.remove('opacity-100', 'translate-x-0', 'slide-activo');
+      slides[currentSlide].classList.add('opacity-0', '-translate-x-full');
+      
+      const prevSlide = currentSlide;
+      currentSlide = (currentSlide + 1) % slides.length;
+      
+      // 2. Preparar el siguiente slide a la derecha de la pantalla
+      slides[currentSlide].classList.remove('-translate-x-full');
+      slides[currentSlide].classList.add('translate-x-full');
+      
+      // 3. Mostrar el nuevo slide deslizándolo suavemente y marcarlo como activo visible
+      setTimeout(() => {
+        slides[currentSlide].classList.remove('opacity-0', 'translate-x-full');
+        slides[currentSlide].classList.add('opacity-100', 'translate-x-0', 'slide-activo');
+      }, 50);
+
+      // 4. Limpiar clases del slide anterior para la siguiente vuelta
+      setTimeout(() => {
+        slides[prevSlide].classList.remove('-translate-x-full');
+      }, 700);
+
+    }, 6000); // Cambia de banner cada 6 segundos
+  }
+</script>

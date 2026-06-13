@@ -1,0 +1,245 @@
+---
+interface Props {
+  nombre: string;
+  giro: string;
+  telefono: string;
+  ubicacion: string; 
+  cobertura: string; 
+  destacado: boolean;
+  horario: string;
+  imagen?: string;
+  portada?: string; 
+  facebook?: string;
+  instagram?: string;
+  web?: string;
+  mensaje_whatsapp?: string;
+  servicios?: string[];
+}
+
+const { nombre, giro, telefono, ubicacion, cobertura, destacado, horario, imagen, portada, facebook, instagram, web, mensaje_whatsapp, servicios } = Astro.props;
+
+// Identificadores únicos para interactividad
+const idUnico = nombre.toLowerCase().replace(/[^a-z0-9]/g, '-');
+const idContenedorExpandible = `expand-${idUnico}`;
+
+const textoFinal = mensaje_whatsapp && mensaje_whatsapp.trim() !== "" 
+  ? mensaje_whatsapp 
+  : `¡Hola! Vi tu perfil en el Directorio de Cihuatlán. Me interesa cotizar un servicio de ${giro} con ${nombre}.`;
+
+const urlWhatsapp = `https://wa.me/${telefono}?text=${encodeURIComponent(textoFinal)}`;
+const urlLlamada = `tel:${telefono}`;
+
+const redesActivas = [
+  { url: facebook, color: 'hover:bg-blue-50 hover:text-[#1877F2]', path: 'M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z' },
+  { url: instagram, color: 'hover:bg-pink-50 hover:text-[#E1306C]', path: 'M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z' },
+  { url: web, color: 'hover:bg-indigo-50 hover:text-indigo-600', path: 'M12.75 3.001v.016a.75.75 0 0 1-.75.734h-.002a7.5 7.5 0 1 0 0 15h.002a.75.75 0 0 1 .75.735v.015a.75.75 0 0 1 .75.749H12a9 9 0 1 1 0-18h.75zm1.53 3.22a.75.75 0 0 1 1.06 0l3.5 3.5a.75.75 0 0 1 0 1.06l-3.5 3.5a.75.75 0 1 1-1.06-1.06l2.22-2.22H9.75a.75.75 0 0 1 0-1.5h7.22l-2.22-2.22a.75.75 0 0 1 0-1.06z', esWeb: true }
+].filter(item => item.url && item.url.trim() !== "");
+
+const numeroBotones = redesActivas.length;
+const tieneServicios = servicios && servicios.length > 0;
+---
+<div 
+  class={`bg-white rounded-[24px] flex flex-col h-fit transition-all duration-300 border border-slate-100 hover:shadow-xl hover:border-slate-200/80 card-negocio group relative ${
+    destacado ? 'ring-1 ring-blue-500/10 bg-gradient-to-b from-blue-50/5 via-white to-white' : 'shadow-xs'
+  }`}
+  data-giro={giro.toLowerCase()}
+  data-nombre={nombre.toLowerCase()}
+  data-destacado={destacado ? "true" : "false"}
+  data-cobertura={cobertura.toLowerCase()} 
+>
+  <div>
+    <!-- 🖼️ BANNER DE PORTADA PREMIUM -->
+    {destacado && (
+      <div class="w-full h-28 sm:h-32 bg-slate-100 relative overflow-hidden">
+        {portada && portada.trim() !== "" ? (
+          <button class="w-full h-full cursor-zoom-in trigger-visor-img focus:outline-none" data-src={portada} data-title={`Promoción - ${nombre}`}>
+            <img src={portada} alt={`Portada de ${nombre}`} class="w-full h-full object-cover transition-transform duration-500 hover:scale-103" />
+          </button>
+        ) : (
+          <div class="w-full h-full bg-gradient-to-br from-slate-800 to-slate-900 opacity-90 flex items-center justify-center">
+            <span class="text-[9px] text-white/40 font-black tracking-widest uppercase">Premium Partner</span>
+          </div>
+        )}
+      </div>
+    )}
+
+    <!-- 👤 CABECERA DE PERFIL (Interactiva si es Premium para expandir información) -->
+    <div class="p-6 pb-0">
+      {destacado ? (
+        <div 
+          class="trigger-acordeon flex items-center gap-3.5 mb-2 cursor-pointer select-none active:opacity-80 transition-opacity"
+          data-target={idContenedorExpandible}
+          aria-expanded="false"
+        >
+          {imagen && imagen.trim() !== "" ? (
+            <button class="w-12 h-12 rounded-full overflow-hidden shrink-0 border-2 border-white shadow-sm trigger-visor-img focus:outline-none" data-src={imagen} data-title={nombre}>
+              <img src={imagen} alt={nombre} class="w-full h-full object-cover" />
+            </button>
+          ) : (
+            <div class="w-12 h-12 rounded-full bg-slate-100 border border-slate-200/40 flex items-center justify-center text-slate-500 shrink-0 text-sm font-black uppercase shadow-inner">{nombre.charAt(0)}</div>
+          )}
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1 mb-0.5">
+              <h3 class="text-sm font-black text-slate-800 tracking-tight leading-tight truncate">{nombre}</h3>
+              <svg class="w-3.5 h-3.5 text-[#1d9bf0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.22-2.9-.8-3.92s-2.53-1.26-3.92-.8c-.67-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.34 2.19c-1.39-.46-2.9-.22-3.92.8s-1.26 2.53-.8 3.92C2.88 9.33 2 10.57 2 12s.88 2.67 2.19 3.34c-.46 1.39-.22 2.9.8 3.92s2.53 1.26 3.92.8c.67 1.31 1.91 2.19 3.34 2.19s2.67-.88 3.34-2.19c1.39.46 2.9.22 3.92-.8s1.26-2.53.8-3.92c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.25l-3.5-3.5 1.41-1.41 2.09 2.08 5.68-5.68 1.41 1.41-7.09 7.1z"/></svg>
+            </div>
+            <p class="text-[10px] font-bold text-indigo-600 uppercase tracking-wide truncate">{giro} <span class="text-slate-500 font-semibold ml-1">📍 {ubicacion}</span></p>
+          </div>
+        </div>
+      ) : (
+        <div class="flex items-center gap-3.5 mb-2 select-none">
+          {imagen && imagen.trim() !== "" ? (
+            <button class="w-12 h-12 rounded-full overflow-hidden shrink-0 border-2 border-white shadow-sm trigger-visor-img focus:outline-none" data-src={imagen} data-title={nombre}>
+              <img src={imagen} alt={nombre} class="w-full h-full object-cover" />
+            </button>
+          ) : (
+            <div class="w-12 h-12 rounded-full bg-slate-100 border border-slate-200/60 flex items-center justify-center text-slate-500 shrink-0 text-sm font-black uppercase shadow-inner">{nombre.charAt(0)}</div>
+          )}
+          <div class="min-w-0 flex-1">
+            <h3 class="text-sm font-black text-slate-800 tracking-tight leading-tight truncate">{nombre}</h3>
+            <p class="text-[10px] font-bold text-indigo-600 uppercase tracking-wide truncate">{giro} <span class="text-slate-500 font-semibold ml-1">📍 {ubicacion}</span></p>
+          </div>
+        </div>
+      )}
+      <!-- 📂 DESPLIEGUE MODERNO Y HOMOGÉNEO (Unificado bajo el término "Servicio") -->
+      {destacado ? (
+        <div id={idContenedorExpandible} class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out opacity-0 shared-acordeon-content">
+          <div class="pt-3 pb-3 space-y-2 text-[11px] text-slate-500 leading-relaxed font-medium">
+            <p class="truncate">⏰ Horario: <span class="text-slate-700 font-bold">{horario}</span></p>
+            <p class="truncate">🚚 Servicio: <span class="text-slate-700 font-bold">{cobertura}</span></p>
+            {tieneServicios && (
+              <div class="pt-1.5 flex flex-wrap gap-1">
+                {servicios.map((s) => (
+                  <span class="text-[9px] font-bold text-slate-500 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">{s}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div class="pt-2 pb-3 text-[11px] text-slate-500 space-y-1 font-medium">
+          <p class="truncate">⏰ Horario: <span class="text-slate-700 font-bold">{horario}</span></p>
+          <p class="truncate">🚚 Servicio: <span class="text-slate-700 font-bold">{cobertura}</span></p>
+        </div>
+      )}
+
+      <!-- 🌐 REDES SOCIALES PREMIUM -->
+      {destacado && numeroBotones > 0 && (
+        <div class="grid gap-2 border-t border-slate-100 pt-3.5 mb-4" style={`grid-template-columns: repeat(${numeroBotones}, minmax(0, 1fr));`}>
+          {redesActivas.map((red) => (
+            <a href={red.url} target="_blank" rel="noopener noreferrer" class={`bg-slate-50/70 text-slate-400 border border-slate-100 flex items-center justify-center py-2 rounded-xl transition-all duration-150 ${red.color}`}>
+              {red.esWeb ? (
+                <svg class="w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" xmlns="http://w3.org"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" /></svg>
+              ) : (
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" xmlns="http://w3.org"><path d={red.path} /></svg>
+              )}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  </div>
+
+  <!-- 📱 BOTONES CON EL LOGO CORPORATIVO ORIGINAL DE WHATSAPP -->
+  <div class="grid grid-cols-2 gap-2.5 p-6 pt-2 mt-auto">
+    <a href={urlLlamada} class="flex items-center justify-center gap-2 bg-slate-50 hover:bg-slate-100 active:scale-[0.97] text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs transition-all border border-slate-200/60 shadow-xs group/btn">
+      <svg class="w-3.5 h-3.5 text-slate-400 group-hover/btn:text-slate-600 transition-colors" fill="currentColor" viewBox="0 0 24 24" xmlns="http://w3.org"><path d="M21.384 17.791l-3.75-1.875a.937.937 0 0 0-1.066.22l-1.614 1.614c-2.921-1.484-5.289-3.854-6.774-6.775l1.614-1.614a.934.934 0 0 0 .22-1.065L8.14 4.546A1.125 1.125 0 0 0 7.127 3.9h-3.5A1.125 1.125 0 0 0 2.5 5.025c0 10.48 8.495 18.975 18.975 18.975a1.125 1.125 0 0 0 1.125-1.125v-3.5a1.123 1.123 0 0 0-.716-1.084z"/></svg>
+      <span>Llamar</span>
+    </a>
+    <a href={urlWhatsapp} target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 bg-[#25D366] hover:bg-[#20ba5a] active:scale-[0.98] text-white font-semibold py-2.5 px-4 rounded-xl text-xs transition-all shadow-sm">
+      <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" xmlns="http://w3.org">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.335-1.662c1.746.953 3.71 1.455 5.703 1.455h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+      </svg>
+      <span>WhatsApp</span>
+    </a>
+  </div>
+</div>
+
+<!-- 🔍 LIGHTBOX REUTILIZABLE -->
+<div id="visor-global-imagenes" class="fixed inset-0 bg-slate-950/95 z-50 hidden opacity-0 transition-opacity duration-300 items-center justify-center p-4 cursor-zoom-out select-none">
+  <div class="relative max-w-4xl w-full h-full flex flex-col items-center justify-center pointer-events-none">
+    <img id="img-visor-target" src="" alt="Previsualización" class="max-w-full max-h-[82vh] object-contain rounded-xl shadow-2xl transform scale-95 transition-transform duration-300 pointer-events-auto" />
+    <p id="titulo-visor-target" class="text-white font-bold text-sm mt-4 tracking-wide bg-slate-900/60 px-4 py-1.5 rounded-full backdrop-blur-xs"></p>
+  </div>
+  <button id="close-visor-global" class="absolute top-6 right-6 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm cursor-pointer transition-colors backdrop-blur-xs">✕</button>
+</div>
+<script>
+  // --- 1. LÓGICA DE APERTURA MEDIANTE CLICK EN CABECERA PREMIUM ---
+  document.querySelectorAll('.trigger-acordeon').forEach(headerBlock => {
+    headerBlock.addEventListener('click', (e) => {
+      // Si el click fue en un botón interno (como el visor de foto), no disparamos el acordeón
+      if ((e.target as HTMLElement).closest('.trigger-visor-img')) return;
+      
+      e.stopPropagation();
+      const targetId = headerBlock.getAttribute('data-target') || '';
+      const content = document.getElementById(targetId);
+      
+      if (!content) return;
+      const isExpanded = headerBlock.getAttribute('aria-expanded') === 'true';
+
+      if (!isExpanded) {
+        // CERRAR LOS DEMÁS AUTOMÁTICAMENTE para mantener el orden visual
+        document.querySelectorAll('.trigger-acordeon').forEach(otherBlock => {
+          if (otherBlock !== headerBlock && otherBlock.getAttribute('aria-expanded') === 'true') {
+            otherBlock.setAttribute('aria-expanded', 'false');
+            const otherTargetId = otherBlock.getAttribute('data-target') || '';
+            const otherContent = document.getElementById(otherTargetId);
+            if (otherContent) {
+              otherContent.style.maxHeight = '0px';
+              otherContent.classList.replace('opacity-100', 'opacity-0');
+            }
+          }
+        });
+
+        // ABRIR EL SELECCIONADO
+        headerBlock.setAttribute('aria-expanded', 'true');
+        content.classList.remove('hidden');
+        content.style.maxHeight = `${content.scrollHeight}px`;
+        content.classList.replace('opacity-0', 'opacity-100');
+      } else {
+        // COLAPSAR AL VOLVER A PICAR LA CABECERA
+        headerBlock.setAttribute('aria-expanded', 'false');
+        content.style.maxHeight = '0px';
+        content.classList.replace('opacity-100', 'opacity-0');
+      }
+    });
+  });
+
+  // --- 2. LIGHTBOX VISOR GLOBAL (FOTOS DE PERFIL Y PORTADAS) ---
+  const visor = document.getElementById('visor-global-imagenes');
+  const visorImg = document.getElementById('img-visor-target') as HTMLImageElement | null;
+  const visorTitle = document.getElementById('titulo-visor-target');
+  const btnClose = document.getElementById('close-visor-global');
+
+  if (visor && visorImg && visorTitle) {
+    document.querySelectorAll('.trigger-visor-img').forEach(trigger => {
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const src = trigger.getAttribute('data-src') || '';
+        const title = trigger.getAttribute('data-title') || '';
+
+        visorImg.src = src;
+        visorTitle.textContent = title;
+        visor.classList.remove('hidden');
+        visor.classList.add('flex');
+        
+        setTimeout(() => {
+          visor.classList.replace('opacity-0', 'opacity-100');
+          visorImg.classList.replace('scale-95', 'scale-100');
+        }, 20);
+      });
+    });
+
+    const cerrarVisor = () => {
+      visor.classList.replace('opacity-100', 'opacity-0');
+      visorImg.classList.replace('scale-100', 'scale-95');
+      setTimeout(() => {
+        visor.classList.replace('flex', 'hidden');
+        visorImg.src = '';
+      }, 300);
+    };
+
+    btnClose?.addEventListener('click', cerrarVisor);
+    visor.addEventListener('click', (e) => { if (e.target === visor) cerrarVisor(); });
+  }
+</script>

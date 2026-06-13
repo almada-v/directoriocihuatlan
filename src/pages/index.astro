@@ -1,11 +1,538 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
+import CardNegocio from '../components/CardNegocio.astro';
+import BannerPublicidad from '../components/BannerPublicidad.astro';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import negociosData from '../data/negocios.json';
+
+// Lógica de ordenamiento alfabético de la A a la Z (Destacados primero)
+const destacados = negociosData
+  .filter(n => n.destacado)
+  .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
+
+const normales = negociosData
+  .filter(n => !n.destacado)
+  .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
+
+const negociosOrdenados = [...destacados, ...normales];
+
+const categorias = [
+  { nombre: "Todos", icono: "🌐", filtro: "" },
+  { nombre: "Plomeros", icono: "🔧", filtro: "plomero" },
+  { nombre: "Mecánicos", icono: "🚗", filtro: "mecánico" },
+  { nombre: "Electricistas", icono: "⚡", filtro: "electricista" },
+  { nombre: "Tiendas / Abarrotes", icono: "🏪", filtro: "tienda" },
+  { nombre: "Salud y Belleza", icono: "✂️", filtro: "barbería" }
+];
+
+const ubicaciones = [
+  { nombre: "🌍 Todas las Zonas", filtro: "" },
+  { nombre: "Cihuatlán Centro", filtro: "cihuatlán" },
+  { nombre: "San Patricio Melaque", filtro: "melaque" },
+  { nombre: "Barra de Navidad", filtro: "barra" },
+  { nombre: "Jaluco", filtro: "jaluco" }
+];
+
+// Variables de WhatsApp para la sección de precios
+const tuTelefonoVentas = "523151195149";
+const textoGratis = "¡Hola! Me interesa registrar mi oficio o negocio en el Plan Gratuito del Directorio de Cihuatlán.";
+const textoPremium = "¡Hola! Me interesa adquirir el Plan Perfil Verificado ($49/mes) para destacar mi negocio en el directorio.";
+const textoWebPro = "¡Hola! Vi el directorio de Cihuatlán y me gustaría cotizar una Página Web Propia y profesional para mi negocio.";
+
+const waRegistroGratis = `https://wa.me/${tuTelefonoVentas}?text=${encodeURIComponent(textoGratis)}`;
+const waRegistroPremium = `https://wa.me/${tuTelefonoVentas}?text=${encodeURIComponent(textoPremium)}`;
+const waContratarWeb = `https://wa.me/${tuTelefonoVentas}?text=${encodeURIComponent(textoWebPro)}`;
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="Directorio Local | Encuentra Oficios y Negocios en Cihuatlán">
+  <main class="bg-[#fafafa] min-h-screen pb-20">
+    
+    <!-- HERO DE BIENVENIDA -->
+    <header class="bg-white pt-16 pb-6 px-4 text-center relative overflow-hidden">
+      <div class="absolute -top-24 -left-20 w-72 h-72 bg-indigo-50 rounded-full blur-3xl opacity-60 pointer-events-none"></div>
+      <div class="absolute -top-20 -right-20 w-72 h-72 bg-blue-50 rounded-full blur-3xl opacity-60 pointer-events-none"></div>
+
+      <div class="relative z-10 max-w-2xl mx-auto">
+        <span class="inline-flex items-center gap-1.5 bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border border-slate-200/50 shadow-sm opacity-0 animate-fade-in-up">
+          📍 Municipio de Cihuatlán
+        </span>
+        <h1 class="text-3xl md:text-5xl font-black tracking-tight text-slate-800 mt-4 mb-3 leading-tight opacity-0 animate-fade-in-up animation-delay-200">
+          Descubre servicios locales y comercios en <span class="text-indigo-600">tu comunidad</span>
+        </h1>
+        <p class="text-slate-400 text-sm md:text-base max-w-md mx-auto mb-4 font-medium leading-relaxed opacity-0 animate-fade-in-up animation-delay-400">
+          Explora por categorías y encuentra al instante a los profesionales de la región de forma limpia y ordenada.
+        </p>
+      </div>
+    </header>
+
+    <!-- 🔍 CONTENEDOR BUSCADOR PEGAJOSO (Sticky Top) -->
+    <div class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-100 py-4 px-4 shadow-sm shadow-slate-100/50 transition-all duration-300">
+      <div class="max-w-xl mx-auto flex flex-col gap-3">
+        
+        <!-- Barra de Búsqueda con Burbuja y Botón 'X' -->
+        <div class="bg-white rounded-2xl p-2 flex items-center gap-2 border border-slate-200 transition-all duration-300 focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-100/50 relative shadow-sm">
+          <span class="pl-2 text-slate-400 shrink-0">
+            <svg class="w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </span>
+
+          <div id="burbuja-categoria" class="hidden items-center gap-1.5 bg-indigo-50 border border-indigo-100 text-indigo-600 text-xs font-bold px-2.5 py-1 rounded-xl shrink-0 transition-all">
+            <span id="burbuja-texto">Giro</span>
+            <button id="btn-quitar-burbuja" class="hover:bg-indigo-200 text-indigo-400 hover:text-indigo-700 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black cursor-pointer transition-colors">✕</button>
+          </div>
+
+          <input type="text" id="buscador" placeholder="Escribe para buscar por nombre..." class="w-full py-1.5 px-1 text-slate-800 placeholder-slate-400 bg-transparent focus:outline-none text-sm font-semibold tracking-tight" />
+          
+          <button id="btn-borrar-texto" class="hidden hover:bg-slate-100 text-slate-400 hover:text-slate-600 w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold cursor-pointer transition-colors mr-1 shrink-0">✕</button>
+        </div>
+
+        <!-- FILTROS DE UBICACIÓN + 🌟 BOTÓN DE VERIFICADOS EXCLUSIVO -->
+        <div class="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none snap-x snap-mandatory justify-start sm:justify-center items-center">
+          <!-- Botón de Verificados Estilo Meta Badge -->
+          <button 
+            id="btn-filtro-verificados"
+            class="bg-blue-50 hover:bg-blue-100/80 text-blue-600 font-bold px-3 py-1.5 rounded-xl text-[11px] border border-blue-200 flex items-center gap-1 transition-all cursor-pointer active:scale-95 whitespace-nowrap select-none shrink-0 shadow-sm shadow-blue-500/5"
+            data-active="false"
+          >
+            <svg class="w-3.5 h-3.5 text-[#1d9bf0]" viewBox="0 0 24 24" fill="currentColor" xmlns="http://w3.org">
+              <path d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.22-2.9-.8-3.92s-2.53-1.26-3.92-.8c-.67-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.34 2.19c-1.39-.46-2.9-.22-3.92.8s-1.26 2.53-.8 3.92C2.88 9.33 2 10.57 2 12s.88 2.67 2.19 3.34c-.46 1.39-.22 2.9.8 3.92s2.53 1.26 3.92.8c.67 1.31 1.91 2.19 3.34 2.19s2.67-.88 3.34-2.19c1.39.46 2.9.22 3.92-.8s1.26-2.53.8-3.92c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.25l-3.5-3.5 1.41-1.41 2.09 2.08 5.68-5.68 1.41 1.41-7.09 7.1z"/>
+            </svg>
+            Solo Verificados
+          </button>
+
+          <div class="h-4 w-px bg-slate-200 shrink-0 mx-0.5"></div>
+
+          {ubicaciones.map((loc) => (
+            <button 
+              class="btn-filtro-ubicacion bg-slate-50 hover:bg-slate-100/80 text-slate-500 font-bold px-3 py-1.5 rounded-xl text-[11px] border border-slate-200/50 transition-all cursor-pointer active:scale-95 whitespace-nowrap select-none shrink-0"
+              data-ubicacion={loc.filtro}
+            >
+              {loc.nombre}
+            </button>
+          ))}
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 📢 EL BANNER EN LA RAÍZ PRINCIPAL -->
+    <section class="max-w-6xl mx-auto px-4 mt-6 animate-fade-in-up animation-delay-400">
+      <BannerPublicidad />
+    </section>
+    <!-- 🗂️ SECCIÓN INTERACTIVA DE CATEGORÍAS (Inicio Limpio) -->
+    <section id="seccion-categorias" class="max-w-4xl mx-auto px-4 mt-8 mb-8 animate-fade-in-up animation-delay-400">
+      <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-5 text-center md:text-left">Explora por Categorías</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+        {categorias.map((cat) => (
+          <button 
+            class="card-categoria-visual bg-white hover:bg-slate-50 border border-slate-100 p-4 rounded-2xl shadow-sm text-center flex flex-col items-center justify-center gap-2 transition-all duration-300 transform hover:-translate-y-1 hover:shadow-md cursor-pointer group active:scale-95"
+            data-filtro={cat.filtro}
+          >
+            <div class="w-10 h-10 rounded-xl bg-indigo-50/50 group-hover:bg-indigo-50 flex items-center justify-center text-xl transition-colors shrink-0 select-none">
+              {cat.icono}
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-xs font-bold text-slate-700 tracking-tight group-hover:text-indigo-600 transition-colors truncate">{cat.nombre}</h3>
+            </div>
+          </button>
+        ))}
+      </div>
+    </section>
+
+    <!-- ↩️ BARRA DE NAVEGACIÓN DE REGRESO + FILTRO ACTIVO -->
+    <section id="barra-regreso" class="max-w-6xl mx-auto px-4 mt-6 hidden animate-fade-in-up">
+      <div class="flex items-center justify-between bg-white border border-slate-100 p-3 rounded-2xl shadow-sm">
+        <button id="btn-volver-inicio" class="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-indigo-600 transition-colors px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-indigo-50/50 cursor-pointer active:scale-95 transform">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Volver al Inicio
+        </button>
+        <div class="flex items-center gap-2">
+          <span id="etiqueta-zona-activa" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl uppercase tracking-wider shadow-inner hidden">
+            Todo el Municipio
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 💼 LISTADO GENERAL DE NEGOCIOS Y OFICIOS -->
+    <section id="seccion-listado-negocios" class="max-w-6xl mx-auto px-4 mt-6 hidden">
+      <!-- GRID DE TARJETAS: Acomodo de 3 en 3 ordenados alfabéticamente (A-Z) -->
+      <div id="contenedor-negocios" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+        {
+          negociosOrdenados.map((negocio) => (
+            <CardNegocio 
+              nombre={negocio.nombre}
+              giro={negocio.giro}
+              telefono={negocio.telefono}
+              ubicacion={negocio.ubicacion}     
+              cobertura={negocio.cobertura}     
+              destacado={negocio.destacado}
+              horario={negocio.horario}
+              imagen={negocio.imagen}
+              portada={negocio.portada}
+              facebook={negocio.facebook}
+              instagram={negocio.instagram}
+              web={negocio.web}
+              mensaje_whatsapp={negocio.mensaje_whatsapp}
+              servicios={negocio.servicios}
+            />
+          ))
+        }
+      </div>
+
+      <!-- Pantalla Vacía de Error -->
+      <div id="sin-resultados" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-slate-200 p-6 shadow-sm">
+        <span class="text-3xl block mb-2">🤷‍♂️</span>
+        <p class="text-base font-bold text-slate-700">No encontramos resultados</p>
+        <p class="text-xs text-slate-400 mt-1">Prueba cambiando los filtros o escribiendo otra palabra.</p>
+      </div>
+    </section>
+    <!-- 🔥 SECCIÓN DE PRECIOS Y PLANES COMERCIALES -->
+    <section class="max-w-5xl mx-auto px-4 mt-24">
+      <div class="text-center mb-10">
+        <h2 class="text-2xl font-black text-slate-800 tracking-tight">Planes y Soluciones Digitales</h2>
+        <p class="text-sm text-slate-500 mt-1">Impulsa la visibilidad de tu negocio u oficio en el municipio de Cihuatlán</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        
+        <!-- Tarjeta Plan Gratis -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex flex-col justify-between transition-all duration-300 hover:scale-[1.02] hover:shadow-md">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50 px-2 py-0.5 rounded">Independientes</span>
+            <h3 class="text-lg font-bold text-slate-800 mt-2">Registro Gratis</h3>
+            <p class="text-2xl font-black text-slate-800 mt-1">$0 <span class="text-xs font-normal text-slate-400">/ para siempre</span></p>
+            <ul class="text-xs text-slate-500 space-y-2 mt-5 border-t border-slate-50 pt-4">
+              <li>• Nombre, oficio y zona de cobertura</li>
+              <li>• Botón directo de Llamada telefónica</li>
+              <li>• Botón directo a tu WhatsApp</li>
+              <li>• Ideal para fontaneros, mecánicos y costureras</li>
+            </ul>
+          </div>
+          <a href={waRegistroGratis} target="_blank" class="block text-center text-xs font-bold mt-8 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-all">Registrarme Gratis</a>
+        </div>
+
+        <!-- Tarjeta Plan Premium -->
+        <div class="bg-white rounded-2xl p-6 border-2 border-blue-500 shadow-md flex flex-col justify-between relative transform md:-translate-y-1 transition-all duration-300 hover:scale-[1.04] hover:shadow-xl animate-pulse-subtle">
+          <span class="absolute -top-3 right-6 bg-blue-500 text-white text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-full shadow-sm">Popular</span>
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded">Comercio Local</span>
+            <h3 class="text-lg font-bold text-slate-800 mt-2">Perfil Verificado</h3>
+            <p class="text-2xl font-black text-slate-800 mt-1">$49 <span class="text-xs font-normal text-slate-400">/ mes (ó $399 al año)</span></p>
+            <ul class="text-xs text-slate-600 space-y-2 mt-5 border-t border-slate-100 pt-4 font-medium">
+              <li class="text-blue-600">• Insignia de Verificado Azul (Palomita) ✔</li>
+              <li>• Aparecer arriba en las búsquedas del pueblo</li>
+              <li>• Foto de perfil redonda o logotipo real</li>
+              <li>• Botones adaptativos a Facebook e Instagram</li>
+              <li>• Enlace directo a tu propio Sitio Web</li>
+            </ul>
+          </div>
+          <a href={waRegistroPremium} target="_blank" class="block text-center text-xs font-bold mt-8 py-2.5 px-4 rounded-xl bg-blue-500 hover:bg-blue-600 text-white shadow-md shadow-blue-500/10 transition-all">Adquirir Premium</a>
+        </div>
+
+        <!-- Tarjeta Tu Servicio de Diseño Web -->
+        <div class="bg-slate-900 rounded-2xl p-6 border border-slate-800 shadow-sm text-white flex flex-col justify-between transition-all duration-300 hover:scale-[1.02] hover:shadow-cyan-950/20 hover:shadow-xl">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-300 bg-indigo-500/20 px-2 py-0.5 rounded">Solución Pro</span>
+            <h3 class="text-lg font-bold mt-2">Página Web Propia</h3>
+            <p class="text-xs text-slate-400 mt-1">¿Quieres vender de forma automática?</p>
+            <ul class="text-xs text-slate-400 space-y-2 mt-5 border-t border-slate-800 pt-4">
+              <li>• Tu propio dominio en internet (.com o .mx)</li>
+              <li>• Diseño web moderno adaptado a celulares</li>
+              <li>• Menú digital o catálogo de tus servicios</li>
+              <li>• Recibe pedidos directos a tu WhatsApp</li>
+              <li>• Soporte técnico de un desarrollador local</li>
+            </ul>
+          </div>
+          <a href={waContratarWeb} target="_blank" class="block text-center text-xs font-bold mt-8 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/10 transition-all">Cotizar Mi Web 🚀</a>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VISUALIZADOR DE FOTOS (LIGHTBOX MODAL) -->
+    <div id="lightbox-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 hidden items-center justify-center p-4 transition-opacity duration-300 opacity-0 cursor-zoom-out">
+      <div class="max-w-lg w-full bg-white rounded-3xl overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 relative">
+        <button id="close-lightbox" class="absolute top-4 right-4 bg-slate-900/60 hover:bg-slate-900 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm cursor-pointer transition-all z-10">✕</button>
+        <img id="lightbox-img" src="" alt="" class="w-full h-auto max-h-[70vh] object-cover border-b border-slate-100" />
+        <div class="p-5 text-center">
+          <h4 id="lightbox-title" class="text-base font-bold text-slate-800"></h4>
+        </div>
+      </div>
+    </div>
+  </main>
 </Layout>
+
+<script>
+  // --- ELEMENTOS DE LA INTERFAZ ---
+  const seccionCategorias = document.getElementById('seccion-categorias');
+  const seccionListado = document.getElementById('seccion-listado-negocios');
+  const barraRegreso = document.getElementById('barra-regreso');
+  const btnVolverInicio = document.getElementById('btn-volver-inicio');
+  const etiquetaFiltro = document.getElementById('etiqueta-filtro-activo');
+  const etiquetaZona = document.getElementById('etiqueta-zona-activa');
+  const buscador = document.getElementById('buscador') as HTMLInputElement;
+  const btnBorrarTexto = document.getElementById('btn-borrar-texto');
+  const burbujaCategoria = document.getElementById('burbuja-categoria');
+  const burbujaTexto = document.getElementById('burbuja-texto');
+  const btnQuitarBurbuja = document.getElementById('btn-quitar-burbuja');
+  const btnFiltroVerificados = document.getElementById('btn-filtro-verificados');
+  const tarjetas = document.querySelectorAll('.card-negocio');
+  const sinResultados = document.getElementById('sin-resultados');
+  const cardsCategoriaVisual = document.querySelectorAll('.card-categoria-visual');
+  const botonesUbicacion = document.querySelectorAll('.btn-filtro-ubicacion');
+
+  // --- VARIABLES DE ESTADO INTERNO ---
+  let categoriaActiva = "";
+  let ubicacionActiva = "";
+  let textoBusqueda = "";
+  let soloVerificadosActivo = false;
+
+  // Inicializar botón de ubicación en "Todo el Municipio" como activo
+  botonesUbicacion.forEach(btn => {
+    if ((btn as HTMLElement).dataset.ubicacion === "") {
+      btn.classList.remove('bg-slate-50', 'text-slate-500', 'border-slate-200/50');
+      btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+    }
+  });
+    // --- MOTOR NÚCLEO: FILTRADO CRUZADO TOTAL (Categoría + Ubicación + Texto + Verificados) ---
+  function ejecutarFiltroCruzado() {
+    let coincidencias = 0;
+    const tieneFiltrosActivos = categoriaActiva !== "" || ubicacionActiva !== "" || textoBusqueda !== "" || soloVerificadosActivo;
+
+    tarjetas.forEach((tarjeta) => {
+      const elemento = tarjeta as HTMLElement;
+      
+      const giroCard = elemento.dataset.giro || '';
+      const nombreCard = elemento.dataset.nombre || '';
+      const esVerificado = elemento.dataset.destacado === "true";
+      
+      const coberturaCard = elemento.dataset.cobertura || '';
+      const textoTarjetaCompleto = elemento.innerText.toLowerCase();
+
+      const cumpleUbicacion = ubicacionActiva === "" || 
+                              textoTarjetaCompleto.includes(ubicacionActiva) || 
+                              coberturaCard.includes(ubicacionActiva) ||
+                              coberturaCard.includes("todo el municipio");
+
+      const cumpleCategoria = categoriaActiva === "" || giroCard.includes(categoriaActiva);
+      const cumpleTexto = textoBusqueda === "" || nombreCard.includes(textoBusqueda) || giroCard.includes(textoBusqueda);
+      const cumpleVerificado = !soloVerificadosActivo || esVerificado;
+
+      if (cumpleCategoria && cumpleUbicacion && cumpleTexto && cumpleVerificado) {
+        elemento.style.display = 'flex';
+        coincidencias++;
+      } else {
+        elemento.style.display = 'none';
+      }
+    });
+
+    if (tieneFiltrosActivos) {
+      seccionCategorias?.classList.add('hidden');
+      seccionListado?.classList.remove('hidden');
+      barraRegreso?.classList.remove('hidden');
+    } else {
+      mostrarVistaInicial();
+    }
+
+    if (coincidencias === 0 && tieneFiltrosActivos) {
+      sinResultados?.classList.remove('hidden');
+    } else {
+      sinResultados?.classList.add('hidden');
+    }
+  }
+
+  // --- INTERRUPTOR EXCLUSIVO: FILTRO SOLO VERIFICADOS ---
+  btnFiltroVerificados?.addEventListener('click', () => {
+    soloVerificadosActivo = !soloVerificadosActivo;
+    if (soloVerificadosActivo) {
+      btnFiltroVerificados.classList.remove('bg-blue-50', 'text-blue-600', 'border-blue-200');
+      btnFiltroVerificados.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+    } else {
+      btnFiltroVerificados.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+      btnFiltroVerificados.classList.add('bg-blue-50', 'text-blue-600', 'border-blue-200');
+    }
+    ejecutarFiltroCruzado();
+  });
+
+  // --- CONTROLADOR GRÁFICO DEL BUSCADOR ---
+  function actualizarBurbujaVisual(nombreCategoria: string) {
+    if (categoriaActiva !== "" && burbujaCategoria && burbujaTexto) {
+      burbujaTexto.textContent = nombreCategoria;
+      burbujaCategoria.classList.remove('hidden');
+      burbujaCategoria.classList.add('flex');
+      if (etiquetaFiltro) {
+        etiquetaFiltro.textContent = `📍 ${nombreCategoria}`;
+        etiquetaFiltro.classList.remove('hidden');
+      }
+    } else {
+      burbujaCategoria?.classList.add('hidden');
+      burbujaCategoria?.classList.remove('flex');
+      if (etiquetaFiltro) {
+        if (textoBusqueda !== "") {
+          etiquetaFiltro.textContent = "🔍 Búsqueda";
+        } else {
+          etiquetaFiltro.classList.add('hidden');
+        }
+      }
+    }
+  }
+
+  function mostrarVistaInicial() {
+    categoriaActiva = "";
+    textoBusqueda = "";
+    if (buscador) buscador.value = '';
+    btnBorrarTexto?.classList.add('hidden');
+    burbujaCategoria?.classList.add('hidden');
+    seccionCategorias?.classList.remove('hidden');
+    seccionListado?.classList.add('hidden');
+    barraRegreso?.classList.add('hidden');
+    sinResultados?.classList.add('hidden');
+    
+    if (ubicacionActiva !== "" || soloVerificadosActivo) {
+      seccionCategorias?.classList.add('hidden');
+      seccionListado?.classList.remove('hidden');
+      barraRegreso?.classList.remove('hidden');
+      if (etiquetaFiltro) etiquetaFiltro.classList.add('hidden');
+    }
+    ejecutarFiltroCruzado();
+  }
+
+  // Escuchar clics en las cards de categoría visual
+  cardsCategoriaVisual.forEach((card) => {
+    card.addEventListener('click', () => {
+      const filtro = (card as HTMLElement).dataset.filtro || '';
+      const tituloCategoria = card.querySelector('h3')?.textContent || 'Filtro';
+      categoriaActiva = filtro;
+      actualizarBurbujaVisual(tituloCategoria);
+      ejecutarFiltroCruzado();
+    });
+  });
+
+  // Quitar la burbuja azul de categoría
+  btnQuitarBurbuja?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    categoriaActiva = "";
+    actualizarBurbujaVisual("");
+    ejecutarFiltroCruzado();
+  });
+
+  // FILTROS DE UBICACIÓN
+  botonesUbicacion.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const filtroUbi = (btn as HTMLElement).dataset.ubicacion || '';
+      const nombreUbi = btn.textContent?.trim() || '';
+      ubicacionActiva = filtroUbi;
+
+      botonesUbicacion.forEach(b => {
+        b.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+        b.classList.add('bg-slate-50', 'text-slate-500', 'border-slate-200/50');
+      });
+      btn.classList.remove('bg-slate-50', 'text-slate-500', 'border-slate-200/50');
+      btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+
+      if (etiquetaZona) {
+        etiquetaZona.textContent = `📍 ${nombreUbi}`;
+        if (filtroUbi !== "") {
+          etiquetaZona.classList.remove('hidden');
+        } else {
+          etiquetaZona.classList.add('hidden');
+        }
+      }
+      ejecutarFiltroCruzado();
+    });
+  });
+
+  // Escuchar entrada de texto en el buscador
+  buscador?.addEventListener('input', (e) => {
+    const valor = (e.target as HTMLInputElement).value.toLowerCase().trim();
+    textoBusqueda = valor;
+    if (valor !== '') {
+      btnBorrarTexto?.classList.remove('hidden');
+    } else {
+      btnBorrarTexto?.classList.add('hidden');
+    }
+    ejecutarFiltroCruzado();
+  });
+
+  // Cruz 'X' del input para limpiar el texto
+  btnBorrarTexto?.addEventListener('click', () => {
+    textoBusqueda = "";
+    if (buscador) buscador.value = "";
+    btnBorrarTexto.classList.add('hidden');
+    ejecutarFiltroCruzado();
+  });
+
+  // Botón general de Volver al Inicio
+  btnVolverInicio?.addEventListener('click', () => {
+    ubicacionActiva = "";
+    soloVerificadosActivo = false;
+    btnFiltroVerificados?.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+    btnFiltroVerificados?.classList.add('bg-blue-50', 'text-blue-600', 'border-blue-200');
+
+    botonesUbicacion.forEach(b => {
+      const ubi = (b as HTMLElement).dataset.ubicacion || '';
+      b.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+      b.classList.add('bg-slate-50', 'text-slate-500', 'border-slate-200/50');
+      if (ubi === "") {
+        b.classList.remove('bg-slate-50', 'text-slate-500', 'border-slate-200/50');
+        b.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+      }
+    });
+    etiquetaZona?.classList.add('hidden');
+    mostrarVistaInicial();
+  });
+
+  // --- INTERFAZ DEL LIGHTBOX MODAL ---
+  const modal = document.getElementById('lightbox-modal');
+  const modalImg = document.getElementById('lightbox-img') as HTMLImageElement;
+  const modalTitle = document.getElementById('lightbox-title');
+  const btnClose = document.getElementById('close-lightbox');
+  const triggersFoto = document.querySelectorAll('.trigger-foto');
+
+  triggersFoto.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const src = btn.getAttribute('data-src') || '';
+      const title = btn.getAttribute('data-title') || '';
+      if(modal && modalImg && modalTitle) {
+        modalImg.src = src;
+        modalImg.alt = title;
+        modalTitle.textContent = title;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => {
+          modal.classList.remove('opacity-0');
+          modal.classList.add('opacity-100');
+          modal.querySelector('div')?.classList.remove('scale-95');
+          modal.querySelector('div')?.classList.add('scale-100');
+        }, 10);
+      }
+    });
+  });
+
+  function cerrarModal() {
+    if(modal) {
+      modal.classList.remove('opacity-100');
+      modal.classList.add('opacity-0');
+      modal.querySelector('div')?.classList.remove('scale-100');
+      modal.querySelector('div')?.classList.add('scale-95');
+      setTimeout(() => {
+        modal.classList.remove('flex');
+        modal.classList.add('hidden');
+      }, 300);
+    }
+  }
+
+  modal?.addEventListener('click', (e) => { if (e.target === modal) cerrarModal(); });
+  btnClose?.addEventListener('click', cerrarModal);
+</script>
+
+<style>
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
